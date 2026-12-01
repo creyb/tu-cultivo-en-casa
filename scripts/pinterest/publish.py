@@ -229,6 +229,10 @@ def main() -> None:
 
     articles = load_articles()
     log(f"{len(articles)} artículos en los feeds.")
+    if SANDBOX:
+        # El sandbox no ve los tableros reales pero no deja repetir su nombre.
+        for a in articles:
+            a["board"] = f"{a['board']} (pruebas)"
 
     if args.dry_run:
         pending, client, board_ids = articles[: args.max], None, {}
