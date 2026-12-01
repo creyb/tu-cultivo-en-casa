@@ -174,6 +174,8 @@ class Pinterest:
                 q["bookmark"] = bookmark
             data = json.loads(http("GET", f"{API}{path}?{urllib.parse.urlencode(q)}",
                                    headers=self.headers))
+            if os.environ.get("PINTEREST_DEBUG"):
+                log(f"  GET {path}: {len(data.get('items', []))} items, bookmark={'sí' if data.get('bookmark') else 'no'}")
             items += data.get("items", [])
             bookmark = data.get("bookmark")
             if not bookmark:
@@ -233,6 +235,7 @@ def main() -> None:
     else:
         client = Pinterest(refresh_access_token())
         board_ids = client.boards()
+        log(f"Tableros visibles en {API}: {sorted(board_ids)}")
         missing = {a["board"] for a in articles} - board_ids.keys()
         if missing and SANDBOX:
             for name in sorted(missing):

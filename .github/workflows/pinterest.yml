@@ -47,6 +47,7 @@ jobs:
           PINTEREST_REFRESH_TOKEN: ${{ secrets.PINTEREST_REFRESH_TOKEN }}
           GH_TOKEN: ${{ secrets.GH_SECRETS_TOKEN }}
           PINTEREST_API_BASE: ${{ vars.PINTEREST_API_BASE }}
+          PINTEREST_DEBUG: ${{ vars.PINTEREST_DEBUG }}
           MAX_PINS: ${{ inputs.max || '2' }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: |
