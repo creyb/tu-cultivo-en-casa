@@ -29,7 +29,7 @@ from pathlib import Path
 
 APP_ID = "1645662"
 REDIRECT = "http://localhost:8085/"
-SCOPES = "boards:read,pins:read,pins:write"
+SCOPES = "boards:read,boards:write,pins:read,pins:write"
 TOKEN_URL = "https://api.pinterest.com/v5/oauth/token"
 REPO = "creyb/tu-cultivo-en-casa"
 
