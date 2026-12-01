@@ -97,9 +97,12 @@ def wait_for_code(state: str) -> str:
 
 
 def main() -> None:
+    print("Pega con CLIC DERECHO (en Windows, Ctrl+V no funciona en campos ocultos).")
     secret = getpass.getpass("Clave secreta de la app de Pinterest (no se verá al pegarla): ").strip()
-    if not secret:
-        sys.exit("Sin clave secreta no puedo seguir.")
+    if len(secret) < 20 or not secret.isprintable():
+        sys.exit(f"La clave no parece bien pegada (se recibieron {len(secret)} caracteres). "
+                 "Vuelve a ejecutar el script y pégala con clic derecho.")
+    print(f"Clave recibida ({len(secret)} caracteres).")
 
     state = secrets.token_urlsafe(16)
     url = "https://www.pinterest.com/oauth/?" + urllib.parse.urlencode({
@@ -138,7 +141,11 @@ def main() -> None:
 
     print("\nLa Action necesita un token de GitHub para guardar el refresh token nuevo")
     print("que da Pinterest en cada uso. Si ya lo guardaste antes, pulsa Enter para saltar.")
-    pat = getpass.getpass("Token de GitHub (fine-grained, Secrets: read and write): ").strip()
+    pat = getpass.getpass("Token de GitHub (pégalo con clic derecho): ").strip()
+    if pat and (len(pat) < 20 or not pat.isprintable()):
+        sys.exit(f"El token de GitHub no parece bien pegado ({len(pat)} caracteres). "
+                 "Pinterest ya está autorizado: guárdalo con  gh secret set GH_SECRETS_TOKEN "
+                 f"--repo {REPO}  (pegándolo con clic derecho).")
     if pat:
         set_secret("GH_SECRETS_TOKEN", pat)
 
