@@ -16,6 +16,7 @@ import base64
 import getpass
 import http.server
 import json
+import os
 import secrets
 import shutil
 import subprocess
@@ -43,9 +44,22 @@ def gh_bin() -> str:
     sys.exit("No encuentro GitHub CLI (gh).")
 
 
+def gh_env() -> dict:
+    """Usa la sesión de gh del dueño del repo aunque la cuenta activa sea otra."""
+    owner = REPO.split("/")[0]
+    token = subprocess.run([gh_bin(), "auth", "token", "--user", owner],
+                           capture_output=True, text=True)
+    env = dict(os.environ)
+    if token.returncode == 0 and token.stdout.strip():
+        env["GH_TOKEN"] = token.stdout.strip()
+    return env
+
+
 def set_secret(name: str, value: str) -> None:
-    subprocess.run([gh_bin(), "secret", "set", name, "--repo", REPO],
-                   input=value.encode(), check=True, capture_output=True)
+    done = subprocess.run([gh_bin(), "secret", "set", name, "--repo", REPO],
+                          input=value.encode(), capture_output=True, env=gh_env())
+    if done.returncode != 0:
+        sys.exit(f"No pude guardar {name}: {done.stderr.decode('utf-8', 'replace')[:300]}")
     print(f"  ✅ Secreto {name} guardado.")
 
 
