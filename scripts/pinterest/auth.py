@@ -30,8 +30,13 @@ from pathlib import Path
 APP_ID = "1645662"
 REDIRECT = "http://localhost:8085/"
 SCOPES = "boards:read,boards:write,pins:read,pins:write"
-TOKEN_URL = "https://api.pinterest.com/v5/oauth/token"
 REPO = "creyb/tu-cultivo-en-casa"
+
+# Con acceso Trial solo se pueden crear pines en el sandbox (visibles solo para
+# ti). Con --sandbox los tokens se piden allí y la Action pasa a usarlo.
+SANDBOX = "--sandbox" in sys.argv
+API_BASE = "https://api-sandbox.pinterest.com/v5" if SANDBOX else "https://api.pinterest.com/v5"
+TOKEN_URL = f"{API_BASE}/oauth/token"
 
 
 def gh_bin() -> str:
@@ -53,6 +58,12 @@ def gh_env() -> dict:
     if token.returncode == 0 and token.stdout.strip():
         env["GH_TOKEN"] = token.stdout.strip()
     return env
+
+
+def gh_run(args: list[str], check: bool = True) -> None:
+    done = subprocess.run([gh_bin(), *args, "--repo", REPO], capture_output=True, env=gh_env())
+    if check and done.returncode != 0:
+        sys.exit(f"Falló gh {args[0]} {args[1]}: {done.stderr.decode('utf-8', 'replace')[:300]}")
 
 
 def set_secret(name: str, value: str) -> None:
@@ -160,6 +171,12 @@ def main() -> None:
 
     set_secret("PINTEREST_APP_SECRET", secret)
     set_secret("PINTEREST_REFRESH_TOKEN", data["refresh_token"])
+    if SANDBOX:
+        gh_run(["variable", "set", "PINTEREST_API_BASE", "--body", API_BASE])
+        print("  ✅ La Action usará el sandbox de Pinterest.")
+    else:
+        gh_run(["variable", "delete", "PINTEREST_API_BASE"], check=False)
+        print("  ✅ La Action usará la API de producción.")
 
     print("\nLa Action necesita un token de GitHub para guardar el refresh token nuevo")
     print("que da Pinterest en cada uso.")

@@ -36,7 +36,8 @@ from PIL import Image
 from make_pin import build_pin
 
 SITE = "https://tucultivoencasa.com"
-API = os.environ.get("PINTEREST_API_BASE", "https://api.pinterest.com/v5").rstrip("/")
+API = (os.environ.get("PINTEREST_API_BASE") or "https://api.pinterest.com/v5").rstrip("/")
+SANDBOX = "api-sandbox." in API
 UTM = "utm_source=pinterest&utm_medium=social&utm_campaign=pin-vertical"
 
 # sección -> (etiqueta en el pin, nombre del tablero)
@@ -163,8 +164,11 @@ class Pinterest:
         self.headers = {"Authorization": f"Bearer {token}"}
 
     def get_all(self, path: str, params: dict | None = None) -> list[dict]:
-        items, bookmark = [], None
+        items, bookmark, seen = [], None, set()
         while True:
+            if bookmark in seen:
+                return items
+            seen.add(bookmark)
             q = dict(params or {}, page_size=100)
             if bookmark:
                 q["bookmark"] = bookmark
@@ -177,6 +181,14 @@ class Pinterest:
 
     def boards(self) -> dict[str, str]:
         return {b["name"]: b["id"] for b in self.get_all("/boards")}
+
+    def create_board(self, name: str) -> str:
+        """En el sandbox no existen los tableros reales: se crean copias allí."""
+        board = json.loads(http("POST", f"{API}/boards",
+                                data=json.dumps({"name": name, "privacy": "PUBLIC"}).encode(),
+                                headers={**self.headers, "Content-Type": "application/json"}))
+        log(f"Tablero creado en el sandbox: {name}")
+        return board["id"]
 
     def board_links(self, board_id: str) -> set[str]:
         return {p.get("link") or "" for p in self.get_all(f"/boards/{board_id}/pins")}
@@ -222,7 +234,10 @@ def main() -> None:
         client = Pinterest(refresh_access_token())
         board_ids = client.boards()
         missing = {a["board"] for a in articles} - board_ids.keys()
-        if missing:
+        if missing and SANDBOX:
+            for name in sorted(missing):
+                board_ids[name] = client.create_board(name)
+        elif missing:
             raise SystemExit(f"No encuentro estos tableros: {sorted(missing)}")
         links = {name: client.board_links(board_ids[name]) for name in {a["board"] for a in articles}}
         pending = [a for a in articles if not already_pinned(a, links[a["board"]])]
