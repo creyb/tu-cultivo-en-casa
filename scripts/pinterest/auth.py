@@ -13,7 +13,7 @@ Se ejecuta una vez en local (y otra vez si el refresh token llegara a caducar):
 """
 
 import base64
-import getpass
+
 import http.server
 import json
 import os
@@ -63,6 +63,30 @@ def set_secret(name: str, value: str) -> None:
     print(f"  ✅ Secreto {name} guardado.")
 
 
+def read_clipboard() -> str:
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-Clipboard -Raw"],
+                         capture_output=True, text=True, encoding="utf-8")
+    return (out.stdout or "").strip()
+
+
+def from_clipboard(what: str, prefix: str = "") -> str:
+    """Lee un valor del portapapeles sin mostrarlo. Vacío si el usuario lo salta."""
+    while True:
+        answer = input(f"\nCopia {what}\ny pulsa Enter (o escribe s y Enter para saltar este paso): ")
+        if answer.strip().lower() == "s":
+            return ""
+        value = read_clipboard()
+        if len(value) < 20 or not value.isprintable() or " " in value:
+            print(f"  ⚠️ En el portapapeles no hay algo que parezca una clave "
+                  f"({len(value)} caracteres). Cópiala otra vez.")
+            continue
+        if prefix and not value.startswith(prefix):
+            print(f"  ⚠️ Lo copiado no empieza por {prefix}. Cópialo otra vez.")
+            continue
+        print(f"  ✅ Leída del portapapeles ({len(value)} caracteres).")
+        return value
+
+
 def wait_for_code(state: str) -> str:
     result: dict = {}
 
@@ -97,12 +121,10 @@ def wait_for_code(state: str) -> str:
 
 
 def main() -> None:
-    print("Pega con CLIC DERECHO (en Windows, Ctrl+V no funciona en campos ocultos).")
-    secret = getpass.getpass("Clave secreta de la app de Pinterest (no se verá al pegarla): ").strip()
-    if len(secret) < 20 or not secret.isprintable():
-        sys.exit(f"La clave no parece bien pegada (se recibieron {len(secret)} caracteres). "
-                 "Vuelve a ejecutar el script y pégala con clic derecho.")
-    print(f"Clave recibida ({len(secret)} caracteres).")
+    secret = from_clipboard("la CLAVE SECRETA de la app de Pinterest "
+                            "(botón de copiar junto a «Clave secreta de la aplicación»)")
+    if not secret:
+        sys.exit("Sin clave secreta no puedo seguir.")
 
     state = secrets.token_urlsafe(16)
     url = "https://www.pinterest.com/oauth/?" + urllib.parse.urlencode({
@@ -140,12 +162,8 @@ def main() -> None:
     set_secret("PINTEREST_REFRESH_TOKEN", data["refresh_token"])
 
     print("\nLa Action necesita un token de GitHub para guardar el refresh token nuevo")
-    print("que da Pinterest en cada uso. Si ya lo guardaste antes, pulsa Enter para saltar.")
-    pat = getpass.getpass("Token de GitHub (pégalo con clic derecho): ").strip()
-    if pat and (len(pat) < 20 or not pat.isprintable()):
-        sys.exit(f"El token de GitHub no parece bien pegado ({len(pat)} caracteres). "
-                 "Pinterest ya está autorizado: guárdalo con  gh secret set GH_SECRETS_TOKEN "
-                 f"--repo {REPO}  (pegándolo con clic derecho).")
+    print("que da Pinterest en cada uso.")
+    pat = from_clipboard("el TOKEN DE GITHUB (empieza por github_pat_)", prefix="github_pat_")
     if pat:
         set_secret("GH_SECRETS_TOKEN", pat)
 
