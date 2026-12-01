@@ -68,3 +68,9 @@
 - Use `fal-ai/flux-2-pro` (Flux 2 Pro) for all new hero images. Never use `fal-ai/flux/dev` unless explicitly requested.
 - Standard aspect: `landscape_16_9` (1024x576), output `png`, then convert to `webp` with Pillow (quality 85, method 6) before saving to `static/images/`.
 - If the user has consumed their fal.ai credit, reuse the last batch of generated images rather than regenerating.
+
+## Pinterest
+- The section RSS feeds (`layouts/rss.xml`, with the cover as `<enclosure>`) are connected to 4 Pinterest boards and auto-publish horizontal pins.
+- `.github/workflows/pinterest.yml` also publishes vertical 2:3 pins through the API after each deploy and daily (max 2 per run, newest articles first). Code in `scripts/pinterest/`: `make_pin.py` (image), `publish.py` (feeds → API; `--dry-run --out dir` renders without calling the API), `auth.py` (one-time local OAuth; stores secrets with `gh`).
+- Vertical pins link with `utm_campaign=pin-vertical`; that marker is how the publisher knows an article already has one. Board names in `publish.py` must match Pinterest exactly.
+- Secrets: `PINTEREST_APP_SECRET`, `PINTEREST_REFRESH_TOKEN` (rotated by the Action on every run) and `GH_SECRETS_TOKEN` (fine-grained PAT with Secrets read/write on this repo). Never print them.

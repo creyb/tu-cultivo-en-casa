@@ -25,3 +25,6 @@ PLAN_MEJORAS.md
 
 # Credenciales locales
 tucultivoencasa-credentials.xlsx
+
+# Python
+__pycache__/
